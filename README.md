@@ -2,9 +2,9 @@
 
 Simple request triage and assignment app built with Next.js, TypeScript, Tailwind CSS, Zod, and a local JSON file store.
 
-![QuickOps Queue](./public/before_Dashboard.png)
+![QuickOps Queue](./public/Before_Dashboard.png)
 - After Run assignment
-![QuickOps Queue](./public/after_Dashboard.png)
+![QuickOps Queue](./public/After_Dashboard.png)
 
 ## Setup & Run
 
