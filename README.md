@@ -1,36 +1,43 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# QuickOps Queue
 
-## Getting Started
+Simple request triage and assignment app built with Next.js, TypeScript, Tailwind CSS, Zod, and a local JSON file store.
 
-First, run the development server:
+## Setup & Run
+
+Requires Node.js 20+.
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open <http://localhost:3000>. On first run, `data/store.json` is created automatically from `data/seed.json`. Delete `data/store.json` and refresh to reset.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Commands
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm test           # Run Vitest tests
+npm run typecheck  # TypeScript check
+npm run build      # Production build
+npm start          # Run production build
+```
 
-## Learn More
+## API Routes
 
-To learn more about Next.js, take a look at the following resources:
+- `GET /api/agents` — List agents with `usedPoints` and `remainingPoints`.
+- `GET /api/requests` — List sorted requests (optional `?priority=1|2|3&status=assigned|unassigned`).
+- `POST /api/requests` — Validate and add a new unassigned request (`title` 3–120 chars, `priority` 1–3, `skill` `api|ui|data|security`, `effortPoints` 1–5). Generates `id` and UTC `createdAt` on the server. Returns `201` or `400`.
+- `POST /api/assign` — Assign unassigned requests deterministically and return `{ summary, agents, requests }`. Existing assignments are never changed.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Design Notes
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- **Data model:** Stored in `data/store.json` (`agents` and `requests`). Agent remaining capacity is calculated from assigned requests so it stays in sync. Saves write to a `.tmp` file first, then rename over `store.json`.
+- **Algorithm:** Subtract already-assigned effort from each agent's capacity. Sort unassigned requests by `priority` ASC, `createdAt` ASC, then `id` ASC. Set `no_matching_skill` if no agent has the skill, or `no_capacity` if none have enough remaining capacity. Otherwise pick the eligible agent with the most capacity left after assignment (tie-break by lowest agent `id`).
+- **Assumptions:** New IDs continue sequentially (`R110`, `R111`, ...). Re-running assignment without new requests leaves state unchanged (`assignedCount: 0`). Tests override the file path via `QUICKOPS_STORE_PATH`.
+- **Improvement with more time:** Replace the JSON file with SQLite or Postgres for proper transactions, constraints, and concurrent writes.
 
-## Deploy on Vercel
+## Notes
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- **Time spent:** ~3.5 hours *(update if different)*
+- **Incomplete items:** None
+- **Screenshot:** `screenshot.png` *(update filename)*
