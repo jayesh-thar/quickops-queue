@@ -2,6 +2,10 @@
 
 Simple request triage and assignment app built with Next.js, TypeScript, Tailwind CSS, Zod, and a local JSON file store.
 
+![QuickOps Queue](./public/before_Dashboard.png)
+- After Run assignment
+![QuickOps Queue](./public/after_Dashboard.png)
+
 ## Setup & Run
 
 Requires Node.js 20+.
@@ -11,33 +15,34 @@ npm install
 npm run dev
 ```
 
-Open <http://localhost:3000>. On first run, `data/store.json` is created automatically from `data/seed.json`. Delete `data/store.json` and refresh to reset.
+Open <http://localhost:3000>.
+- On first run, `data/store.json` is created automatically from `data/seed.json`.
+- Delete `data/store.json` and refresh to reset.
 
 ## Commands
 
 ```bash
-npm test           # Run Vitest tests
-npm run typecheck  # TypeScript check
-npm run build      # Production build
-npm start          # Run production build
+npm test
+npm run typecheck
+npm run build
+npm start
 ```
 
 ## API Routes
 
-- `GET /api/agents` — List agents with `usedPoints` and `remainingPoints`.
-- `GET /api/requests` — List sorted requests (optional `?priority=1|2|3&status=assigned|unassigned`).
-- `POST /api/requests` — Validate and add a new unassigned request (`title` 3–120 chars, `priority` 1–3, `skill` `api|ui|data|security`, `effortPoints` 1–5). Generates `id` and UTC `createdAt` on the server. Returns `201` or `400`.
-- `POST /api/assign` — Assign unassigned requests deterministically and return `{ summary, agents, requests }`. Existing assignments are never changed.
+- `GET /api/agents` — List agents and their remaining capacity.
+- `GET /api/requests` — List sorted requests (supports `?priority=1|2|3` and `?status=assigned|unassigned`).
+- `POST /api/requests` — Create a request (`title`, `priority`, `skill`, `effortPoints`). Returns `201` or `400`.
+- `POST /api/assign` — Assign unassigned requests using the rules below. Never changes existing assignments.
 
 ## Design Notes
 
-- **Data model:** Stored in `data/store.json` (`agents` and `requests`). Agent remaining capacity is calculated from assigned requests so it stays in sync. Saves write to a `.tmp` file first, then rename over `store.json`.
-- **Algorithm:** Subtract already-assigned effort from each agent's capacity. Sort unassigned requests by `priority` ASC, `createdAt` ASC, then `id` ASC. Set `no_matching_skill` if no agent has the skill, or `no_capacity` if none have enough remaining capacity. Otherwise pick the eligible agent with the most capacity left after assignment (tie-break by lowest agent `id`).
-- **Assumptions:** New IDs continue sequentially (`R110`, `R111`, ...). Re-running assignment without new requests leaves state unchanged (`assignedCount: 0`). Tests override the file path via `QUICKOPS_STORE_PATH`.
-- **Improvement with more time:** Replace the JSON file with SQLite or Postgres for proper transactions, constraints, and concurrent writes.
+- **Data:** Saved in a local file (`data/store.json`) with `agents` and `requests`. Remaining capacity is calculated from assigned requests so it stays accurate.
+- **Rules:** Subtract assigned effort first, sort unassigned requests by priority → created time → ID, record `no_matching_skill` or `no_capacity` when needed, and pick the agent with the most points left (tie-break by lowest ID). Existing assignments never change.
+- **Assumptions:** New request IDs continue sequentially (`R110`, `R111`, ...). Tests use a separate temp file via `QUICKOPS_STORE_PATH`.
+- **With more time:** Switch from a JSON file to SQLite or Postgres for transactions and concurrent writes.
 
 ## Notes
 
-- **Time spent:** ~3.5 hours *(update if different)*
+- **Time spent:** ~4.5 hours
 - **Incomplete items:** None
-- **Screenshot:** `screenshot.png` *(update filename)*
